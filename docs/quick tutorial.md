@@ -50,7 +50,7 @@ shared pointer style binding, as we'll add more later.
 
 ```c++
 
-sruct WidgetBinding
+struct WidgetBinding
     : public ManualBind::Binding<WidgetBinding, Widget>
 {
   static constexpr const char* class_name = "Widget";
