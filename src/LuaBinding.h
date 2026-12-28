@@ -239,6 +239,10 @@ struct Binding {
 
     auto sp = static_cast<std::shared_ptr<T>*>(ud);
 
+    if (!sp) {
+      luaL_error(L, "Object is closed");
+    }
+
     return *sp;
   }
 
@@ -250,6 +254,10 @@ struct Binding {
       throw LuaException("Unexpected item on Lua stack.");
 
     auto sp = static_cast<std::shared_ptr<T>*>(ud);
+
+    if (!sp) {
+      throw LuaException("Object is closed");
+    }
 
     return *sp;
   }
