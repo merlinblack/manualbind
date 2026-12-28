@@ -14,7 +14,8 @@ struct WidgetWeakBinding : public PODBinding<WidgetWeakBinding, WidgetWeakPtr> {
 
   static luaL_Reg* members()
   {
-    static luaL_Reg members[] = {{"lock", get_lock}, {nullptr, nullptr}};
+    static luaL_Reg members[] = {
+        {"lock", get_lock}, {"__gc", destroy}, {nullptr, nullptr}};
     return members;
   };
 
