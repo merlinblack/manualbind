@@ -29,6 +29,10 @@ auto main() -> int
 
   run(L, "print( WidgetA.name, WidgetB.name )");
 
+  run(L,
+      "print('We should have a __gc method, as this wrapped class is "
+      "non-trivial to destruct.', WidgetA['__gc'])");
+
   // Should be true
   run(L, "print( 'Does WidgetB still exist?', WidgetB.valid )");
 
@@ -54,6 +58,7 @@ auto main() -> int
   run(L, "strong = WidgetA:lock()");
 
   run(L, "print(WidgetA, strong)");
+  run(L, "print(strong.name)");
 
   // Should be 2 now.
   std::cout << "Use count for A: " << a.use_count() << "\n";

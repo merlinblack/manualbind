@@ -51,6 +51,8 @@ SOFTWARE.
 #define BINDING_H
 #include <lua.hpp>
 #include <memory>
+#include <type_traits>
+
 #include "LuaException.h"
 
 namespace ManualBind {
@@ -166,10 +168,11 @@ struct Binding {
 
   static int pairs(lua_State* L)
   {
+    lua_remove(L, 1);
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
-    return 3;
+    return 4;
   }
 
   // Create metatable and register Lua constructor
@@ -180,30 +183,37 @@ struct Binding {
 
     luaL_newmetatable(L, B::class_name);
     setMembers(L);
+
     lua_pushcfunction(L, LuaBindingIndex);
-    lua_setfield(L, -2, "__index");
+    lua_setfield(L, 3, "__index");
+
     lua_pushcfunction(L, LuaBindingNewIndex);
-    lua_setfield(L, -2, "__newindex");
+    lua_setfield(L, 3, "__newindex");
+
     lua_pushcfunction(L, destroy);
-    lua_setfield(L, -2, "__gc");
+    lua_setfield(L, 3, "__gc");
+
     lua_pushcfunction(L, close);
-    lua_setfield(L, -2, "__close");
+    lua_setfield(L, 3, "__close");
+
     lua_newtable(L);  // __properties
     setProperties(L);
-    lua_setfield(L, -2, "__properties");
-    setExtras(L);
-    lua_pushcfunction(L, pairs);
-    lua_setfield(L, -2, "__pairs");
+    lua_setfield(L, 3, "__properties");
 
-    lua_setfield(L, -2, "__index");  // Set metatable as index table.
+    setExtras(L);
+
+    lua_pushcfunction(L, pairs);
+    lua_setfield(L, 3, "__pairs");  // Pairs called on instance
+
+    lua_setfield(L, 2, "__index");  // Set metatable as index table.
 
     lua_pushcfunction(L, construct);
-    lua_setfield(L, -2, "__call");
+    lua_setfield(L, 2, "__call");
 
     lua_pushcfunction(L, pairs);
-    lua_setfield(L, -2, "__pairs");
+    lua_setfield(L, 2, "__pairs");  // Pairs called on class
 
-    lua_setmetatable(L, -2);
+    lua_setmetatable(L, 1);
     lua_setglobal(L, B::class_name);
   }
 
@@ -323,10 +333,11 @@ struct PODBinding {
 
   static int pairs(lua_State* L)
   {
+    lua_remove(L, 1);
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
-    return 3;
+    return 4;
   }
 
   // Create metatable and register Lua constructor
@@ -336,32 +347,42 @@ struct PODBinding {
     lua_newtable(L);  // Class access metatable
 
     luaL_newmetatable(L, B::class_name);
+
     setMembers(L);
+
     lua_pushcfunction(L, LuaBindingIndex);
-    lua_setfield(L, -2, "__index");
+    lua_setfield(L, 3, "__index");
+
     lua_pushcfunction(L, LuaBindingNewIndex);
-    lua_setfield(L, -2, "__newindex");
-    // lua_pushcfunction( L, destroy );  -- if you need to destruct a POD
-    // lua_setfield( L, -2, "__gc" );    -- set __gc to destory in the members.
+    lua_setfield(L, 3, "__newindex");
+    // __gc / destroy
+    if constexpr (!std::is_trivially_destructible_v<T>) {
+      lua_pushcfunction(L, destroy);
+      lua_setfield(L, 3, "__gc");
+    }
     lua_newtable(L);  // __properties
     setProperties(L);
-    lua_setfield(L, -2, "__properties");
+    lua_setfield(L, 3, "__properties");
+
     setExtras(L);
 
-    lua_setfield(L, -2, "__index");
+    lua_pushcfunction(L, pairs);
+    lua_setfield(L, 3, "__pairs");  // Pairs called on instance
+
+    lua_setfield(L, 2, "__index");  // Set metatable as __index
 
     lua_pushcfunction(L, construct);
-    lua_setfield(L, -2, "__call");
+    lua_setfield(L, 2, "__call");
 
     lua_pushcfunction(L, pairs);
-    lua_setfield(L, -2, "__pairs");
+    lua_setfield(L, 2, "__pairs");  // Pairs called on class
 
-    lua_setmetatable(L, -2);
+    lua_setmetatable(L, 1);
     lua_setglobal(L, B::class_name);
   }
 
-  // This is still here in case a POD really need
-  // destructing. Shouldn't be a common case.
+  // This is still here in case a POD really needs
+  // destructing. I.e. it is not trivialially destructable.
   static int destroy(lua_State* L)
   {
     void* ud = luaL_checkudata(L, 1, B::class_name);

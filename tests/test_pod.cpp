@@ -122,6 +122,30 @@ TEST_CASE("Vector POD, can be created from Lua.")
   lua_close(L);
 }
 
+TEST_CASE("Vector POD, can be accessed from Lua.")
+{
+  lua_State* L = luaL_newstate();
+
+  VectorPODbinding::register_class(L);
+
+  Vector v = {1, 2, 3};
+
+  // Note Lua gets a copy of Vector v
+  VectorPODbinding::push(L, v);
+  lua_setglobal(L, "vlua");
+
+  run(L, "y = vlua.y");
+
+  // Retrieve Lua's modified copy.
+  lua_getglobal(L, "y");
+  float y = lua_tonumber(L, 1);
+  lua_pop(L, 1);
+
+  REQUIRE(y == 2.0f);
+
+  lua_close(L);
+}
+
 TEST_CASE("Vector POD, can be updated from Lua.")
 {
   lua_State* L = luaL_newstate();
