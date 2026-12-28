@@ -172,7 +172,11 @@ struct Binding {
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
+#if LUA_VERSION_NUM >= 505
     return 4;
+#else
+    return 3;
+#endif
   }
 
   // Create metatable and register Lua constructor
@@ -337,7 +341,11 @@ struct PODBinding {
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
+#if LUA_VERSION_NUM >= 505
     return 4;
+#else
+    return 3;
+#endif
   }
 
   // Create metatable and register Lua constructor

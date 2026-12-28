@@ -87,6 +87,9 @@ int main(int argc, char** argv)
   run(L, "print( v.x, v.y, v.z )");
   run(L, "print( MyVector3d.ZERO )");
 
+  // Show the metatable of MyVector3d
+  run(L, "for k,v in pairs(MyVector3d) do print(k, v) end");
+
   cout << "Closing Lua\n";
   lua_close(L);
 
