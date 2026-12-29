@@ -172,11 +172,12 @@ struct Binding {
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
-#if LUA_VERSION_NUM >= 505
-    return 4;
-#else
-    return 3;
+    // Lua 5.4 compat - pairs in 5.4 only returns 3, but 5.5 returns 4
+    // The 4th returned from __pairs is the 'close' parameter.
+#if LUA_VERSION_NUM >= 504
+    lua_pushnil(L);
 #endif
+    return 4;
   }
 
   // Create metatable and register Lua constructor
@@ -341,11 +342,12 @@ struct PODBinding {
     lua_getglobal(L, "pairs");
     luaL_getmetatable(L, B::class_name);
     lua_pcall(L, 1, LUA_MULTRET, 0);
-#if LUA_VERSION_NUM >= 505
-    return 4;
-#else
-    return 3;
+    // Lua 5.4 compat - pairs in 5.4 only returns 3, but 5.5 returns 4
+    // The 4th returned from __pairs is the 'close' parameter.
+#if LUA_VERSION_NUM >= 504
+    lua_pushnil(L);
 #endif
+    return 4;
   }
 
   // Create metatable and register Lua constructor
