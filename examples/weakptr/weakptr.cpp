@@ -29,10 +29,6 @@ auto main() -> int
 
   run(L, "print( WidgetA.name, WidgetB.name )");
 
-  run(L,
-      "print('We should have a __gc method, as this wrapped class is "
-      "non-trivial to destruct.', WidgetA['__gc'])");
-
   // Should be true
   run(L, "print( 'Does WidgetB still exist?', WidgetB.valid )");
 
