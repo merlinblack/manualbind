@@ -57,11 +57,38 @@ SOFTWARE.
 
 namespace ManualBind {
 
-// helper struct
+// helper structs
 struct bind_properties {
   const char* name;
   lua_CFunction getter;
   lua_CFunction setter;
+};
+
+template <typename T>
+struct pointer_wrapper {
+  bool alive;
+
+  // This union allows us to have a trivial destructor
+  union {
+    std::shared_ptr<T> ptr;
+  };
+
+  explicit pointer_wrapper(std::shared_ptr<T> p) noexcept
+      : alive(true), ptr(std::move(p))
+  {
+  }
+
+  void destroy()
+  {
+    if (alive) {
+      ptr.~shared_ptr();
+      alive = false;
+    }
+  }
+
+  // Trivial destructor. It does not matter that when Lua frees the
+  // memory where this struct is kept, this destructor will not run.
+  ~pointer_wrapper() = default;
 };
 
 // concepts for detecting user binding functions
@@ -124,9 +151,9 @@ struct Binding {
       return;
     }
 
-    void* ud = lua_newuserdata(L, sizeof(std::shared_ptr<T>));
+    void* ud = lua_newuserdata(L, sizeof(pointer_wrapper<T>));
 
-    new (ud) std::shared_ptr<T>(sp);
+    new (ud) pointer_wrapper<T>(sp);
 
     luaL_setmetatable(L, B::class_name);
   }
@@ -198,7 +225,7 @@ struct Binding {
     lua_pushcfunction(L, destroy);
     lua_setfield(L, 3, "__gc");
 
-    lua_pushcfunction(L, close);
+    lua_pushcfunction(L, destroy);
     lua_setfield(L, 3, "__close");
 
     lua_newtable(L);  // __properties
@@ -223,26 +250,14 @@ struct Binding {
   }
 
   // Called when Lua object is garbage collected.
+  // Also called when Lua object goes out of scope with the <close> annotation
   static int destroy(lua_State* L)
   {
     void* ud = luaL_checkudata(L, 1, B::class_name);
 
-    auto sp = static_cast<std::shared_ptr<T>*>(ud);
+    auto pw = static_cast<pointer_wrapper<T>*>(ud);
 
-    // Explicitly called, as this was 'placement new'd
-    sp->~shared_ptr();
-
-    return 0;
-  }
-
-  // Called when Lua object goes out of scope with the <close> annotation
-  static int close(lua_State* L)
-  {
-    void* ud = luaL_checkudata(L, 1, B::class_name);
-
-    auto sp = static_cast<std::shared_ptr<T>*>(ud);
-
-    sp->reset();
+    pw->destroy();
 
     return 0;
   }
@@ -252,13 +267,13 @@ struct Binding {
   {
     void* ud = luaL_checkudata(L, index, B::class_name);
 
-    auto sp = static_cast<std::shared_ptr<T>*>(ud);
+    auto pw = static_cast<pointer_wrapper<T>*>(ud);
 
-    if (!sp) {
-      luaL_error(L, "Object is closed");
+    if (!pw->alive) {
+      luaL_error(L, "Object is destroyed");
     }
 
-    return *sp;
+    return pw->ptr;
   }
 
   static const std::shared_ptr<T>& fromStackThrow(lua_State* L, int index)
@@ -268,13 +283,13 @@ struct Binding {
     if (ud == nullptr)
       throw LuaException("Unexpected item on Lua stack.");
 
-    auto sp = static_cast<std::shared_ptr<T>*>(ud);
+    auto pw = static_cast<pointer_wrapper<T>*>(ud);
 
-    if (!sp) {
-      throw LuaException("Object is closed");
+    if (!pw->alive) {
+      throw LuaException("Object is destroyed");
     }
 
-    return *sp;
+    return pw->ptr;
   }
 
   static bool isType(lua_State* L, int index)
