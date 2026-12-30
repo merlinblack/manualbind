@@ -306,6 +306,12 @@ struct Binding {
 // Think of this as "by Value"
 template <class B, class T>
 struct PODBinding {
+  static_assert(std::is_nothrow_copy_constructible_v<T>,
+                "PODBinding requires T to be nothrow copy-constructible");
+
+  static_assert(std::is_trivially_destructible_v<T>,
+                "PODBinding requires T to be trivially destructible");
+
   // Push the object on to the Lua stack
   static void push(lua_State* L, const T& value)
   {
@@ -380,11 +386,7 @@ struct PODBinding {
 
     lua_pushcfunction(L, LuaBindingNewIndex);
     lua_setfield(L, 3, "__newindex");
-    // __gc / destroy
-    if constexpr (!std::is_trivially_destructible_v<T>) {
-      lua_pushcfunction(L, destroy);
-      lua_setfield(L, 3, "__gc");
-    }
+
     lua_newtable(L);  // __properties
     setProperties(L);
     lua_setfield(L, 3, "__properties");
@@ -404,20 +406,6 @@ struct PODBinding {
 
     lua_setmetatable(L, 1);
     lua_setglobal(L, B::class_name);
-  }
-
-  // This is still here in case a POD really needs
-  // destructing. I.e. it is not trivialially destructable.
-  static int destroy(lua_State* L)
-  {
-    void* ud = luaL_checkudata(L, 1, B::class_name);
-
-    auto p = static_cast<T*>(ud);
-
-    // Explicitly called, as this was 'placement new'd
-    p->~T();
-
-    return 0;
   }
 
   // Grab object pointer from the Lua stack
