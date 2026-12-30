@@ -75,7 +75,11 @@ struct WeakBinding {
   // Push the object on to the Lua stack
   static void push(lua_State* L, const std::weak_ptr<T>& wp)
   {
-    if (wp == nullptr) {
+    // This shared pointer checks for nullptr, and holds the pointee from
+    // expiring before we're finished working in multi-threaded
+    std::shared_ptr<T> sp = wp.lock();
+
+    if (sp == nullptr) {
       lua_pushnil(L);
       return;
     }
@@ -166,7 +170,7 @@ struct WeakBinding {
   // Grab object shared pointer from the weak pointer on the Lua stack
   // NOTE: the locking of the weak pointer may return a shared pointer to
   // nullptr if the object no longer exists.
-  static const std::shared_ptr<T>& fromStack(lua_State* L, int index)
+  static const std::shared_ptr<T> fromStack(lua_State* L, int index)
   {
     void* ud = luaL_checkudata(L, index, B::class_name);
 
@@ -181,7 +185,7 @@ struct WeakBinding {
 
   // NOTE: the locking of the weak pointer may return a shared pointer to
   // nullptr if the object no longer exists.
-  static const std::shared_ptr<T>& fromStackThrow(lua_State* L, int index)
+  static const std::shared_ptr<T> fromStackThrow(lua_State* L, int index)
   {
     void* ud = luaL_testudata(L, index, B::class_name);
 
@@ -195,6 +199,19 @@ struct WeakBinding {
     }
 
     return wp->ptr.lock();
+  }
+
+  static bool isExpired(lua_State* L, int index)
+  {
+    void* ud = luaL_checkudata(L, index, B::class_name);
+
+    auto wp = static_cast<weak_pointer_wrapper<T>*>(ud);
+
+    if (!wp->alive) {
+      luaL_error(L, "Object is destroyed");
+    }
+
+    return wp->ptr.expired();
   }
 
   static bool isType(lua_State* L, int index)
