@@ -81,6 +81,8 @@ int LuaBindingUpCast(lua_State* L, int index);
 // Throw an error if not.
 void CheckArgCount(lua_State* L, int expected);
 
+int pairs_impl(lua_State* L, const char* class_name);
+
 };  // namespace ManualBind
 
 #endif  // LUA_BINDING_COMMON_H

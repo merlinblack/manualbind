@@ -53,6 +53,7 @@ SOFTWARE.
 #include "LuaBindingCommon.h"
 #include "LuaBindingPOD.h"
 #include "LuaBindingSharedPtr.h"
+#include "LuaBindingWeakPtr.h"
 #include "LuaException.h"
 
 #endif  // LUA_BINDING_H
