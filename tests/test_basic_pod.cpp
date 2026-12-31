@@ -1,7 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include "LuaBinding.h"
-#include "lauxlib.h"
 
 using namespace ManualBind;
 
