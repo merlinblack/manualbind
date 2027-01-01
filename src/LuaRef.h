@@ -76,14 +76,14 @@ class LuaRefBase {
  public:
   virtual void push() const { lua_rawgeti(m_L, LUA_REGISTRYINDEX, m_ref); }
 
-  lua_State* L() { return m_L; }
+  lua_State* L() const { return m_L; }
 
   std::string tostring() const
   {
     lua_getglobal(m_L, "tostring");
     push();
     lua_call(m_L, 1, 1);
-    const char* str = lua_tostring(m_L, 1);
+    const char* str = lua_tostring(m_L, -1);
     lua_pop(m_L, 1);
     return std::string(str);
   }
@@ -344,6 +344,9 @@ inline LuaRef LuaRefBase::cast()
   push();
   return LuaRef(m_L, FromStack());
 }
+
+using VecLuaRef = std::vector<LuaRef>;
+VecLuaRef tableToVecLuaRef(const LuaRef& table);
 
 };  // namespace ManualBind
 

@@ -50,10 +50,15 @@ SOFTWARE.
 #ifndef LUA_BINDING_H
 #define LUA_BINDING_H
 
+// IWYU pragma: begin_keep
+
 #include "LuaBindingCommon.h"
 #include "LuaBindingPOD.h"
 #include "LuaBindingSharedPtr.h"
 #include "LuaBindingWeakPtr.h"
 #include "LuaException.h"
+#include "LuaRef.h"
+
+// IWYU pragma: end_keep
 
 #endif  // LUA_BINDING_H
