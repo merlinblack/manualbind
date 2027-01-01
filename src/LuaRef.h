@@ -45,6 +45,8 @@ struct LuaStack<LuaNil> {
 
 class LuaRef;
 
+using VecLuaRef = std::vector<LuaRef>;
+
 class LuaRefBase {
  protected:
   lua_State* m_L;
@@ -136,6 +138,8 @@ class LuaRefBase {
   {
     return cast<T>();
   }
+
+  VecLuaRef toVector();
 };
 
 template <typename K>
@@ -345,8 +349,21 @@ inline LuaRef LuaRefBase::cast()
   return LuaRef(m_L, FromStack());
 }
 
-using VecLuaRef = std::vector<LuaRef>;
-VecLuaRef tableToVecLuaRef(const LuaRef& table);
+inline VecLuaRef LuaRefBase::toVector()
+{
+  VecLuaRef ret;
+
+  if (isTable()) {
+    push();
+    lua_pushnil(m_L);
+    while (lua_next(m_L, -2)) {
+      ret.push_back(LuaRef::fromStack(m_L, -1));
+      lua_pop(m_L, 1);
+    }
+  }
+
+  return ret;
+}
 
 };  // namespace ManualBind
 

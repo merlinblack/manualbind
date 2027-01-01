@@ -301,21 +301,4 @@ void push_std_function(lua_State* L, CPP_Function fn)
   lua_pushcclosure(L, trampoline, 1);
 }
 
-VecLuaRef tableToVecLuaRef(const LuaRef& table)
-{
-  VecLuaRef ret;
-
-  if (table.isTable()) {
-    lua_State* L = table.L();
-    table.push();
-    lua_pushnil(L);
-    while (lua_next(L, -2)) {
-      ret.push_back(LuaRef::fromStack(L, -1));
-      lua_pop(L, 1);
-    }
-  }
-
-  return ret;
-}
-
 };  // namespace ManualBind
