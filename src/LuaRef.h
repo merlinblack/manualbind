@@ -61,7 +61,7 @@ class LuaRefBase {
 
   struct FromStack {};
 
-  // These constructors as destructor are protected as this
+  // These constructors and destructor are protected as this
   // class should not be used directly.
 
   LuaRefBase(lua_State* L, FromStack) : m_L(L)
@@ -75,6 +75,8 @@ class LuaRefBase {
 
  public:
   virtual void push() const { lua_rawgeti(m_L, LUA_REGISTRYINDEX, m_ref); }
+
+  lua_State* L() { return m_L; }
 
   std::string tostring() const
   {

@@ -52,35 +52,28 @@ TEST_CASE("Pairs meta method returns interator for members and metamethods")
 
   LuaRef list(L, "list");
 
-  std::string t;
+  REQUIRE(std::string(list["__pairs"]) == "function");
 
-  t = std::string(list["__pairs"]);
-  REQUIRE(t == "function");
+  REQUIRE(std::string(list["__name"]) == "string");
 
-  t = std::string(list["__name"]);
-  REQUIRE(t == "string");
+  REQUIRE(std::string(list["__properties"]) == "table");
 
-  t = std::string(list["__properties"]);
-  REQUIRE(t == "table");
+  REQUIRE(std::string(list["__index"]) == "function");
 
-  t = std::string(list["__index"]);
-  REQUIRE(t == "function");
+  REQUIRE(std::string(list["__newindex"]) == "function");
 
-  t = std::string(list["__newindex"]);
-  REQUIRE(t == "function");
+  REQUIRE(std::string(list["__close"]) == "function");
 
-  t = std::string(list["__close"]);
-  REQUIRE(t == "function");
+  REQUIRE(std::string(list["__gc"]) == "function");
 
-  t = std::string(list["__gc"]);
-  REQUIRE(t == "function");
-
-  t = std::string(list["myfunc"]);
-  REQUIRE(t == "function");
+  REQUIRE(std::string(list["myfunc"]) == "function");
 
   LuaRef count(L, "n");
 
   REQUIRE((int)count == 8);
+
+  list = LuaRef::nil(L);
+  count = LuaRef::nil(L);
 
   lua_close(L);
 }
